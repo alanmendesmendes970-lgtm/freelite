@@ -11,11 +11,11 @@ def assemble(kind: str, filename: str) -> None:
     target = dest / "assets" / filename
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
-assemble("js", "index-lQqUhPOG.js")
-assemble("css", "index-DubR0Jfo.css")
+assemble("js", "index-De-y_H2J.js")
+assemble("css", "index-LaGSh6ln.css")
 shutil.copyfile(root / "index.html", dest / "index.html")
 html = (dest / "index.html").read_text(encoding="utf-8")
-for name in ("index-lQqUhPOG.js", "index-DubR0Jfo.css"):
+for name in ("index-De-y_H2J.js", "index-LaGSh6ln.css"):
     if name not in html: raise SystemExit(f"index.html does not reference {name}")
 png_parts = sorted(root.glob("skull-kill.png.b64.part-*"))
 if not png_parts: raise SystemExit("missing skull-kill PNG overlay")
