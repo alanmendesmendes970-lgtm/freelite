@@ -11,9 +11,10 @@ import { Hud } from './game/hud'
 import { createKillEffect } from './game/kill-effect'
 import { Match } from './game/match'
 import { MenuScene } from './game/menu-scene'
-import { applyRankingMatch, loadRankingProfile, saveRankingProfile, getRankPosition, type MatchRankingResult } from './game/ranking'
+import { applyGameMatch, loadRankingProfile, saveRankingProfile, getRankPosition, type MatchRankingResult } from './game/ranking'
 import { mountRankingResult } from './ui/ranking-result'
 import { TouchControls } from './ui/touch'
+import { HackerPanel } from './ui/hacker-panel'
 import { Ui } from './ui/ui'
 
 type Mode = 'menu' | 'match' | 'training'
@@ -36,10 +37,12 @@ async function boot(): Promise<void> {
   try { storage = window.localStorage } catch { /* local progress remains in memory */ }
   let rankingProfile = loadRankingProfile(storage)
   let pendingRanking: MatchRankingResult | null = null
+  let startingMatch = false
   const rankingView = mountRankingResult(document.body)
   const isPlaying = () => mode === 'match' || mode === 'training'
   let lockLostAt = 0
   let match: Match | null = null
+  let applyRendererQuality: (quality: SaveData['quality']) => void = () => undefined
 
   const applySettings = (d: SaveData) => {
     input.sensitivity = d.sensitivity
@@ -81,6 +84,14 @@ async function boot(): Promise<void> {
     settings: patch => {
       save.update(patch)
       applySettings(save.data)
+      if (patch.quality !== undefined) {
+        if (match) {
+          match.setQuality(patch.quality === 'ultra' ? 'high' : patch.quality)
+          if (patch.quality === 'ultra') applyRendererQuality('ultra')
+        } else {
+          applyRendererQuality(patch.quality)
+        }
+      }
     },
   })
   const refreshRanks = () => ui.setRankings(getRankPosition('br', rankingProfile.brPoints).label, rankingProfile.brPoints, getRankPosition('cs', rankingProfile.csStars).label, rankingProfile.csStars)
@@ -92,6 +103,7 @@ async function boot(): Promise<void> {
   applySettings(save.data)
 
   const renderer = new Renderer(canvas, save.data.quality)
+  applyRendererQuality = quality => renderer.applyQuality(quality)
   if (firstRun) {
     save.update({ quality: suggestQuality() })
     renderer.applyQuality(save.data.quality)
@@ -104,7 +116,7 @@ async function boot(): Promise<void> {
   menu.setCharacter(save.data.character)
 
   const hud = new Hud()
-  const killEffect = createKillEffect({ imageSrc: './skull-kill.png' })
+  const killEffect = createKillEffect()
   match = new Match(renderer, input, {
     onHurt: () => hud.hurt(),
     onPlayerKill: () => killEffect.show(),
@@ -113,19 +125,26 @@ async function boot(): Promise<void> {
     onShopOpen: () => input.unlockPointer(),
     onAudio: (name, distance) => audio.play(name, distance),
     onEnd: result => {
-      if (playMode === 'training') return
+      pendingRanking = applyGameMatch(rankingProfile, result)
+      hackerPanel.setActive(false)
+      input.unlockPointer()
+      if (!pendingRanking) {
+        // Training ends without ranked rewards, but must still leave the ended match.
+        window.setTimeout(() => {
+          loop.paused = true
+          hud.hide()
+          mode = 'menu'
+          ui.show('title')
+          ui.toast('TREINO FINALIZADO · SEM RANQUEAMENTO')
+        }, 1500)
+        return
+      }
       let newBest = false
-      pendingRanking = applyRankingMatch(rankingProfile, playMode === 'contra-squad' ? 'cs' : 'br', {
-        won: result.won,
-        placement: playMode === 'contra-squad' ? undefined : result.placement,
-        kills: result.kills,
-        survivalSeconds: result.seconds,
-      })
       rankingProfile = pendingRanking.profile
       const savedRanking = saveRankingProfile(rankingProfile, storage)
       if (!savedRanking) ui.toast('PATENTE DISPONÍVEL SÓ NESTA SESSÃO')
       refreshRanks()
-      if (playMode !== 'contra-squad') {
+      if (result.mode !== 'contra-squad') {
         const d = save.data
         newBest = d.bestPlace === 0 || result.placement < d.bestPlace
         save.update({
@@ -137,7 +156,6 @@ async function boot(): Promise<void> {
           bestPlace: newBest ? result.placement : d.bestPlace,
         })
       }
-      input.unlockPointer()
       window.setTimeout(() => {
         loop.paused = true
         hud.hide()
@@ -146,13 +164,22 @@ async function boot(): Promise<void> {
       }, 1500)
     },
   }, assets)
+  match.setQuality(save.data.quality === 'ultra' ? 'high' : save.data.quality)
+  applyRendererQuality(save.data.quality)
   match.setReducedMotion(save.data.reducedMotion)
+  const hackerPanel = new HackerPanel({
+    onToggle: (key, value) => { match!.mods[key] = value },
+    onFlySpeed: value => { match!.mods.flySpeed = value },
+    onAction: action => { if (isPlaying() && !loop.paused) match!.teleportMod(action === 'teleportKill' ? 'kill' : 'aim') },
+  })
   ui.setLoading(1, 'PRONTO')
   ui.show('title')
   audio.startMusic()
 
   const startMatch = (kind: PlayMode = 'ranked') => {
-    if (isPlaying()) return
+    if (isPlaying() || startingMatch) return
+    startingMatch = true
+    pendingRanking = null
     playMode = kind
     audio.unlock()
     audio.play('ui')
@@ -160,6 +187,8 @@ async function boot(): Promise<void> {
     ui.setLoading(0.35, 'CARREGANDO A ILHA')
     window.setTimeout(() => {
       match.start(save.data.character, kind === 'training', kind === 'contra-squad' ? 'contra-squad' : kind === 'training' ? 'training' : 'battle-royale')
+      startingMatch = false
+      hackerPanel.setActive(true)
       hud.show()
       ui.hide()
       mode = kind === 'training' ? 'training' : 'match'
@@ -174,12 +203,14 @@ async function boot(): Promise<void> {
   const pauseMatch = () => {
     if (!isPlaying() || match.phase === 'ended' || loop.paused) return
     loop.paused = true
+    hackerPanel.setActive(false)
     ui.show('pause')
     input.unlockPointer()
   }
   const resumeMatch = () => {
     if (!isPlaying()) return
     loop.paused = false
+    hackerPanel.setActive(true)
     ui.hide()
     loop.resetAccumulator()
     input.endFrame()
@@ -187,6 +218,7 @@ async function boot(): Promise<void> {
     if (input.method !== 'touch') input.lockPointer()
   }
   const quitToMenu = () => {
+    hackerPanel.setActive(false)
     mode = 'menu'
     loop.paused = false
     hud.hide()
@@ -230,7 +262,7 @@ async function boot(): Promise<void> {
   loop.start()
 
   document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && isPlaying() && !loop.paused && input.method === 'keyboard' && !match?.snapshot().shopOpen) {
+    if (!document.pointerLockElement && isPlaying() && !loop.paused && input.method === 'keyboard' && !hackerPanel.isOpen() && !match?.snapshot().shopOpen) {
       lockLostAt = performance.now()
       pauseMatch()
     }
