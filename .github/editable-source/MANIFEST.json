@@ -1,0 +1,29 @@
+{
+  "description": "Freelite editable source archive, distributed as base64 parts",
+  "archive": "freelite-editable-source.zip",
+  "encoding": "concatenate sorted .b64.part-NNN files, base64-decode, then unzip",
+  "sha256": "4bda0cc688d66ff02b44b9c5d6d2833ae18e4b58a5eee437f99d728806ed1d50",
+  "zip_bytes": 237853,
+  "base64_chars": 317140,
+  "parts": 53,
+  "included_roots": [
+    "src/",
+    "tests/",
+    "scripts/",
+    "package.json",
+    "pnpm-lock.yaml",
+    "tsconfig.json",
+    "vite.config.ts",
+    "game-sharing.json",
+    "assets.lock.json",
+    "template.json",
+    "README.md",
+    "index.html"
+  ],
+  "excluded": [
+    "server/",
+    "node_modules/",
+    "secrets/.env files"
+  ],
+  "files": 104
+}
