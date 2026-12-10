@@ -31,6 +31,15 @@ export type SaveData = {
   quality: Quality | 'ultra'
   reducedMotion: boolean
   tutorialDone: boolean
+  /** Local-only onboarding identity and progression; no global account/UID. */
+  profileNick: string
+  profileComplete: boolean
+  playStyle: 'nutella' | 'experiente' | 'veterano' | ''
+  level: number
+  xp: number
+  diamonds: number
+  heartEmoteOwned: boolean
+  guidedMatchDone: boolean
 }
 
 // GitHub Pages sites share an origin, so the test build needs its own storage key.
@@ -67,6 +76,14 @@ export function defaultSave(): SaveData {
     quality: 'high',
     reducedMotion: false,
     tutorialDone: false,
+    profileNick: '',
+    profileComplete: false,
+    playStyle: '',
+    level: 1,
+    xp: 0,
+    diamonds: 0,
+    heartEmoteOwned: false,
+    guidedMatchDone: false,
   }
 }
 
@@ -136,6 +153,14 @@ export function parseSave(raw: string | null): SaveData {
     quality: data.quality === 'low' || data.quality === 'medium' || data.quality === 'high' || data.quality === 'ultra' ? data.quality : base.quality,
     reducedMotion: data.reducedMotion === true,
     tutorialDone: data.tutorialDone === true,
+    profileNick: typeof data.profileNick === 'string' ? data.profileNick.trim().slice(0, 20) : '',
+    profileComplete: data.profileComplete === true,
+    playStyle: data.playStyle === 'nutella' || data.playStyle === 'experiente' || data.playStyle === 'veterano' ? data.playStyle : '',
+    level: Math.max(1, Math.min(100, int(data.level, 1))),
+    xp: int(data.xp, 0),
+    diamonds: int(data.diamonds, 0),
+    heartEmoteOwned: data.heartEmoteOwned === true,
+    guidedMatchDone: data.guidedMatchDone === true,
   }
 }
 
