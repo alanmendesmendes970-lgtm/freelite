@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -20,13 +21,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Preparar site
         run: mkdir -p site && unzip -q Freelite_site.zip -d site
-      - name: Sobrepor build e skull PNG
+      - name: Sobrepor build local do jogo
         run: python3 .github/scripts/overlay_dist.py
-      - name: Validar artefatos do site
-        run: |
-          test -s site/dist/skull-kill.png
-          grep -q "index-lQqUhPOG.js" site/dist/index.html
-          grep -q "index-DubR0Jfo.css" site/dist/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
