@@ -1,1 +1,1 @@
-Trabalho em andamento: fonte local em freelite_work/freelite. Esta branch nao publica o site; revisar antes de integrar.
+Trabalho em andamento, nao publicado. As partes 01 a 10 formam uma unica sequencia Base64 de dados zlib contendo um objeto JSON com caminhos e arquivos de fonte editaveis. Estes sete arquivos nao constituem o jogo completo. A base editavel completa permanece em freelite_work/freelite. E necessario comparar e integrar com a versao publicada antes de atualizar o site.
