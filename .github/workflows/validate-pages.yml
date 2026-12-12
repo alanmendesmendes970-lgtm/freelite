@@ -1,0 +1,25 @@
+name: Validar artefato do Freelite
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - Freelite_site.zip
+      - Freelite_projeto_editavel.zip
+      - .github/deploy-overlay/**
+      - .github/scripts/overlay_dist.py
+      - .github/scripts/validate_pages_artifact.py
+      - .github/workflows/pages.yml
+      - .github/workflows/validate-pages.yml
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar site
+        run: mkdir -p site && unzip -q Freelite_site.zip -d site
+      - name: Aplicar overlay atual
+        run: python3 .github/scripts/overlay_dist.py
+      - name: Validar referências reais
+        run: python3 .github/scripts/validate_pages_artifact.py site/dist

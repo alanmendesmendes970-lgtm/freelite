@@ -24,10 +24,7 @@ jobs:
       - name: Sobrepor build e skull PNG
         run: python3 .github/scripts/overlay_dist.py
       - name: Validar artefatos do site
-        run: |
-          test -s site/dist/skull-kill.png
-          grep -q "index-lQqUhPOG.js" site/dist/index.html
-          grep -q "index-DubR0Jfo.css" site/dist/index.html
+        run: python3 .github/scripts/validate_pages_artifact.py site/dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
