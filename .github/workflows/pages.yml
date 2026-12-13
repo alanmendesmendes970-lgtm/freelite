@@ -28,7 +28,7 @@ jobs:
       - name: Validar artefatos do site
         run: |
           test -s site/dist/skull-kill.png
-          grep -q "index-DZoS0V0v.js" site/dist/index.html
+          grep -q "index-Dy5Ta3wo.js" site/dist/index.html
           grep -q "index-CgbM4Bvb.css" site/dist/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
