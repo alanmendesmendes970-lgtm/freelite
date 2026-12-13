@@ -1,5 +1,5 @@
 from pathlib import Path
-import base64, gzip, shutil
+import base64, gzip, shutil, subprocess, tempfile
 root = Path(".github/deploy-overlay")
 dest = Path("site/dist")
 dest.mkdir(parents=True, exist_ok=True)
@@ -18,9 +18,22 @@ shutil.copyfile(root / "winter-entry-C-J5B5VK.jpg", dest / "assets" / "winter-en
 shutil.copyfile(root / "lobby-DHUIU_fQ.mp3", dest / "assets" / "lobby-DHUIU_fQ.mp3")
 shutil.copyfile(root / "lobby-BOvvEMkB.mp3", dest / "assets" / "lobby-BOvvEMkB.mp3")
 assemble("css", "index-LaGSh6ln.css")
+def apply_delta(kind: str, base: str, filename: str) -> None:
+    parts = sorted(root.glob(f"patch-{kind}.zst.b64.part-*"))
+    if not parts: raise SystemExit(f"missing update patch for {kind}")
+    encoded = "".join(part.read_text(encoding="ascii") for part in parts)
+    data = base64.b64decode(encoded, validate=True)
+    target = dest / "assets" / filename
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(suffix=".zst") as patch:
+        patch.write(data)
+        patch.flush()
+        subprocess.run(["zstd", "-q", "-d", "-f", f"--patch-from={root / base}", patch.name, "-o", str(target)], check=True)
+apply_delta("jogo", "index-Cuu-C-Zg.js", "index-BINjJZI7.js")
+apply_delta("estilo", "index-DfJADkLx.css", "index-Bjm8sYKb.css")
 shutil.copyfile(root / "index.html", dest / "index.html")
 html = (dest / "index.html").read_text(encoding="utf-8")
-for name in ("index-Cuu-C-Zg.js", "index-DfJADkLx.css"):
+for name in ("index-BINjJZI7.js", "index-Bjm8sYKb.css"):
     if name not in html: raise SystemExit(f"index.html does not reference {name}")
 png_parts = sorted(root.glob("skull-kill.png.b64.part-*"))
 if not png_parts: raise SystemExit("missing skull-kill PNG overlay")
