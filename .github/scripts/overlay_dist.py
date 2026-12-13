@@ -40,9 +40,15 @@ def apply_lobby_delta(kind: str, base: str, filename: str) -> None:
         subprocess.run(["zstd", "-q", "-d", "-f", f"--patch-from={dest / 'assets' / base}", patch.name, "-o", str(dest / "assets" / filename)], check=True)
 apply_lobby_delta("cena", "index-BINjJZI7.js", "index-DZoS0V0v.js")
 apply_lobby_delta("visual", "index-Bjm8sYKb.css", "index-CgbM4Bvb.css")
+parts = sorted(root.glob("patch-melhorias.zst.b64.part-*"))
+if not parts: raise SystemExit("missing melhorias patch")
+data = base64.b64decode("".join(p.read_text(encoding="ascii") for p in parts), validate=True)
+with tempfile.NamedTemporaryFile(suffix=".zst") as patch:
+    patch.write(data); patch.flush()
+    subprocess.run(["zstd", "-q", "-d", "-f", "--patch-from=site/dist/assets/index-DZoS0V0v.js", patch.name, "-o", "site/dist/assets/index-Dy5Ta3wo.js"], check=True)
 shutil.copyfile(root / "index.html", dest / "index.html")
 html = (dest / "index.html").read_text(encoding="utf-8")
-for name in ("index-DZoS0V0v.js", "index-CgbM4Bvb.css"):
+for name in ("index-Dy5Ta3wo.js", "index-CgbM4Bvb.css"):
     if name not in html: raise SystemExit(f"index.html does not reference {name}")
 png_parts = sorted(root.glob("skull-kill.png.b64.part-*"))
 if not png_parts: raise SystemExit("missing skull-kill PNG overlay")
