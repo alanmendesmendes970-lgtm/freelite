@@ -31,9 +31,18 @@ def apply_delta(kind: str, base: str, filename: str) -> None:
         subprocess.run(["zstd", "-q", "-d", "-f", f"--patch-from={root / base}", patch.name, "-o", str(target)], check=True)
 apply_delta("jogo", "index-Cuu-C-Zg.js", "index-BINjJZI7.js")
 apply_delta("estilo", "index-DfJADkLx.css", "index-Bjm8sYKb.css")
+def apply_lobby_delta(kind: str, base: str, filename: str) -> None:
+    parts = sorted(root.glob(f"patch-lobby-{kind}.zst.b64.part-*"))
+    if not parts: raise SystemExit(f"missing lobby patch for {kind}")
+    data = base64.b64decode("".join(p.read_text(encoding="ascii") for p in parts), validate=True)
+    with tempfile.NamedTemporaryFile(suffix=".zst") as patch:
+        patch.write(data); patch.flush()
+        subprocess.run(["zstd", "-q", "-d", "-f", f"--patch-from={dest / 'assets' / base}", patch.name, "-o", str(dest / "assets" / filename)], check=True)
+apply_lobby_delta("cena", "index-BINjJZI7.js", "index-DZoS0V0v.js")
+apply_lobby_delta("visual", "index-Bjm8sYKb.css", "index-CgbM4Bvb.css")
 shutil.copyfile(root / "index.html", dest / "index.html")
 html = (dest / "index.html").read_text(encoding="utf-8")
-for name in ("index-BINjJZI7.js", "index-Bjm8sYKb.css"):
+for name in ("index-DZoS0V0v.js", "index-CgbM4Bvb.css"):
     if name not in html: raise SystemExit(f"index.html does not reference {name}")
 png_parts = sorted(root.glob("skull-kill.png.b64.part-*"))
 if not png_parts: raise SystemExit("missing skull-kill PNG overlay")
