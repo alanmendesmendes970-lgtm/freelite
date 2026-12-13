@@ -1,0 +1,31 @@
+Patch gerado contra Freelite_projeto_editavel.zip do main 6fd7335.
+--- a/src/game/island.ts
++++ b/src/game/island.ts
+@@ -384,6 +384,9 @@
+     const grassDark = new THREE.Color('#4f9448')
+     const rock = new THREE.Color('#8b8c8a')
+     const dirt = new THREE.Color('#b98a5c')
++    const mountain = POIS.find(p => p.id === 'montanha')
++    const mountainStone = new THREE.Color('#858b8b')
++    const mountainPaleStone = new THREE.Color('#b7b4a8')
+     const c = new THREE.Color()
+     for (let i = 0; i < pos.count; i += 1) {
+       const x = pos.getX(i)
+@@ -404,6 +407,17 @@
+         for (const p of POIS) {
+           const dd = Math.hypot(x - p.x, z - p.z)
+           if (dd < p.radius * 0.75) c.lerp(p.kind === 'city' ? new THREE.Color('#9a9a8e') : dirt, 0.35 * (1 - dd / (p.radius * 0.75)))
++        }
++        // Exposed stone gives Monte Cinza a distinct, readable summit without changing terrain
++        // height, collision, or the established POI/building layout. Noise reuses the grass pass.
++        if (mountain) {
++          const distance = Math.hypot(x - mountain.x, z - mountain.z)
++          const exposure = (1 - smoothstep(mountain.radius * 0.48, mountain.radius * 1.08, distance))
++            * smoothstep(3, 12, y)
++          if (exposure > 0) {
++            const stone = n > 0.72 ? mountainPaleStone : mountainStone
++            c.lerp(stone, exposure * 0.52)
++          }
+         }
+       }
+       colors.set([c.r, c.g, c.b], i * 3)

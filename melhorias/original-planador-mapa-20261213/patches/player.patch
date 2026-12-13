@@ -1,0 +1,37 @@
+Patch gerado contra Freelite_projeto_editavel.zip do main 6fd7335.
+--- a/src/game/player.ts
++++ b/src/game/player.ts
+@@ -26,8 +26,10 @@
+ const AUTO_CHUTE_CLEARANCE = 45
+ const GLIDER_MIN_CLEARANCE = 8
+ const GLIDER_CRUISE_SPEED = 13.5
+-const GLIDER_STEER_RESPONSE = 1.65
+-const GLIDER_LIFT_RESPONSE = 1.8
++const GLIDER_STEER_RESPONSE = 1.9
++const GLIDER_LIFT_RESPONSE = 2.1
++const GLIDER_FLARE_HEIGHT = 12
++const GLIDER_FLARE_SINK_RATE = 2.2
+ const BACK_JUMP_IMPULSE = 2.2
+ 
+ /** Face camera yaw while aiming/firing; otherwise turn with the actual camera-relative movement. */
+@@ -451,8 +453,18 @@
+       this.vel.x = THREE.MathUtils.damp(this.vel.x, targetX, GLIDER_STEER_RESPONSE, dt)
+       this.vel.z = THREE.MathUtils.damp(this.vel.z, targetZ, GLIDER_STEER_RESPONSE, dt)
+       const airSpeed = Math.hypot(this.vel.x, this.vel.z)
+-      const lift = THREE.MathUtils.clamp((airSpeed - 8) * 0.32, 0, 2.4)
+-      const sinkRate = THREE.MathUtils.clamp(7.8 - lift - forwardInput * 0.9, 4.8, 9.5)
++      // Preserve more altitude at useful airspeeds and let forward input trade a little
++      // speed for range. The wing still sinks; steering cannot turn it into a powered flight.
++      const lift = THREE.MathUtils.clamp((airSpeed - 8) * 0.42, 0, 3.3)
++      let sinkRate = THREE.MathUtils.clamp(7.4 - lift - forwardInput * 0.75, 3.6, 9.2)
++      // Ease the final descent over nearby terrain. This is a flare, not an altitude hold:
++      // it fades in only during the last 12m and still brings the player down to the ground.
++      const groundBelow = island.groundAt(this.pos.x, this.pos.z, this.pos.y)
++      if (Number.isFinite(groundBelow)) {
++        const clearance = Math.max(0, this.pos.y - groundBelow)
++        const flare = THREE.MathUtils.clamp((GLIDER_FLARE_HEIGHT - clearance) / GLIDER_FLARE_HEIGHT, 0, 1)
++        sinkRate = THREE.MathUtils.lerp(sinkRate, GLIDER_FLARE_SINK_RATE, flare)
++      }
+       this.vel.y = THREE.MathUtils.damp(this.vel.y, -sinkRate, GLIDER_LIFT_RESPONSE, dt)
+     } else if (this.state === 'chute') {
+       if (jumpPressed && this.fallingFromPlane) {
