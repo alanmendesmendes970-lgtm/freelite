@@ -21,12 +21,13 @@ for src in p.src:
 if len(b)!=1: raise SystemExit(f'FAIL CLOSED: expected one bundle, got {len(b)}')
 f=b[0]; s=f.read_text(encoding='utf-8')
 scene='this.scene.add(this.island.root,this.loot.group,this.fx.group,this.espLines),this.iceWalls='
-scene_new='''this.scene.add(this.island.root,this.loot.group,this.fx.group,this.espLines),(()=>{let m=null;this.island.root.traverse(o=>{if(!m&&o.isMesh&&o.geometry?.type===`BoxGeometry`)m=o});if(!m)throw Error(`Chupetinha launcher: no reusable box mesh`);let g=m.geometry.clone();g.computeBoundingBox();let z=g.boundingBox.getSize(new G);g.scale(5/Math.max(z.x,.01),.28/Math.max(z.y,.01),5/Math.max(z.z,.01));let q=m.material.clone();q.color?.set(`#ff4a00`);q.emissive?.set(`#8a2100`);q.emissiveIntensity=1;this._chupetaPad=new Z(g,q);this._chupetaPad.position.set(150,this.island.groundAt(150,-185,400)+.22,-185);this._chupetaPad.castShadow=true;this._chupetaPad.receiveShadow=true;this.scene.add(this._chupetaPad);this._chupetaReadyAt=0})(),this.iceWalls='''
+scene_new='''this.scene.add(this.island.root,this.loot.group,this.fx.group,this.espLines),(()=>{let g=new la(5,.28,5),q=new rs({color:`#ff4a00`,emissive:`#8a2100`,emissiveIntensity:1});this._chupetaPad=new Z(g,q);this._chupetaPad.position.set(150,this.island.groundAt(150,-185,400)+.22,-185);this._chupetaPad.castShadow=true;this._chupetaPad.receiveShadow=true;this.scene.add(this._chupetaPad);this._chupetaReadyAt=0})(),this.iceWalls='''
 step='this.player.step(e,t.move,u,n,this.island,this.playerEvents,this.mods.flyHack?t.held(`jump`)||n?1:l?-1:0:0);'
 step_new=step+'''if(this._chupetaPad&&this.player.alive&&this.player.state===`ground`&&performance.now()>=this._chupetaReadyAt&&Math.hypot(this.player.pos.x-150,this.player.pos.z+185)<3.4){this.player.vel.y=112;this.player.state=`freefall`;this.player.grounded=!1;this._chupetaReadyAt=performance.now()+2500;this.hooks.onBanner(`LANÇAMENTO CHUPETINHA! · PLANADOR DISPONÍVEL`,`good`)}'''
 if 'this._chupetaPad' in s and 'LANÇAMENTO CHUPETINHA!' in s: print('Launcher overlay already present')
 else:
  if 'this._chupetaPad' in s or 'LANÇAMENTO CHUPETINHA!' in s: raise SystemExit('FAIL CLOSED: partial launcher patch')
+ if s.count('la=class e extends Fr{constructor')!=1 or s.count('rs=class extends Wr{constructor')!=1: raise SystemExit('FAIL CLOSED: geometry/material constructors changed')
  if s.count(scene)!=1 or s.count(step)!=1: raise SystemExit(f'FAIL CLOSED: anchors scene={s.count(scene)} physics={s.count(step)}')
  s=s.replace(scene,scene_new,1).replace(step,step_new,1); f.write_text(s,encoding='utf-8'); print('Applied launcher platform and physics trigger near Base Omega (150,-185).')
 s=f.read_text(encoding='utf-8')
