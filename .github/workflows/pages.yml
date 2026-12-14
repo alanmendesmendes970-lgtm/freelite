@@ -54,6 +54,8 @@ jobs:
         run: python3 .github/scripts/apply_glider_flight_patch.py site/dist
       - name: Postura de mãos segurando a barra do planador
         run: python3 .github/scripts/apply_glider_grip_pose.py site/dist
+      - name: Lançador Chupetinha perto da Base Ômega
+        run: python3 .github/scripts/apply_chupeta_launcher.py site/dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
