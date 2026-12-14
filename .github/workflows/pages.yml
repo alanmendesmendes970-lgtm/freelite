@@ -29,12 +29,16 @@ jobs:
         run: python3 .github/scripts/bootstrap_glider_release.py
       - name: Aplicar atualização sem remover arquivos
         run: python3 .github/scripts/candidate_pages_overlay.py apply --parts "$RUNNER_TEMP/freelite-glider-parts" --dest site/dist
+      - name: Verificar e guardar correção da coleta
+        run: python3 .github/scripts/bootstrap_glider_fix.py
+      - name: Aplicar correção da coleta
+        run: python3 .github/scripts/candidate_pages_overlay.py apply --parts "$RUNNER_TEMP/freelite-glider-fix-parts" --dest site/dist
       - name: Validar artefatos do site
         run: |
           test -s site/dist/skull-kill.png
           test -s site/dist/CREDITOS-PLANADOR.md
           test -s site/dist/assets/freelite_glider-DMDNssP6.glb
-          grep -q "index-BUv18sgO.js" site/dist/index.html
+          grep -q "index-BiOaoIlt.js" site/dist/index.html
           grep -q "index-Ar3Os_X4.css" site/dist/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
