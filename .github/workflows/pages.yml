@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
   pages: write
   id-token: write
@@ -23,13 +23,19 @@ jobs:
         run: mkdir -p site && unzip -q Freelite_site.zip -d site
       - name: Disponibilizar zstd
         run: command -v zstd || (sudo apt-get update && sudo apt-get install -y zstd)
-      - name: Sobrepor build e skull PNG
+      - name: Aplicar versão já publicada
         run: python3 .github/scripts/overlay_dist.py
+      - name: Verificar e guardar atualização do planador
+        run: python3 .github/scripts/bootstrap_glider_release.py
+      - name: Aplicar atualização sem remover arquivos
+        run: python3 .github/scripts/candidate_pages_overlay.py apply --parts "$RUNNER_TEMP/freelite-glider-parts" --dest site/dist
       - name: Validar artefatos do site
         run: |
           test -s site/dist/skull-kill.png
-          grep -q "index-Dy5Ta3wo.js" site/dist/index.html
-          grep -q "index-CgbM4Bvb.css" site/dist/index.html
+          test -s site/dist/CREDITOS-PLANADOR.md
+          test -s site/dist/assets/freelite_glider-DMDNssP6.glb
+          grep -q "index-BUv18sgO.js" site/dist/index.html
+          grep -q "index-Ar3Os_X4.css" site/dist/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
