@@ -42,6 +42,8 @@ jobs:
           grep -q "index-Ar3Os_X4.css" site/dist/index.html
       - name: Liberar partida sem alterar bots
         run: python3 .github/scripts/fix_lobby_access.py
+      - name: Aplicar itens de loot em 3D
+        run: python3 .github/scripts/apply_loot_diff.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
