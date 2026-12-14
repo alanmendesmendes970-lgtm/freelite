@@ -50,6 +50,8 @@ jobs:
         run: python3 .github/scripts/apply_glider_finder_patch.py
       - name: Corrigir controles touch do HUD
         run: python3 .github/scripts/apply_touch_overlay_patch.py site/dist
+      - name: Atualizar física de direção do planador
+        run: python3 .github/scripts/apply_glider_flight_patch.py site/dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
