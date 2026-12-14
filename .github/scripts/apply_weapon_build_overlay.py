@@ -23,7 +23,7 @@ for key,rel in [("css","index-DvHnPRwo.css"),("pistol","models/weapon_pistol.glb
   packed.write(parts(key+".zst")); packed.flush()
   subprocess.run(["zstd","-q","-d","-f",packed.name,"-o",str(target)],check=True)
  if digest(target)!=EXPECTED[key]: raise SystemExit("hash mismatch: "+rel)
-(DEST/"index.html").write_bytes((ROOT/"index.html").read_bytes())
+(DEST/"index.html").write_bytes((ROOT/"index-weapons.html").read_bytes())
 html=(DEST/"index.html").read_text(encoding="utf-8")
 if "index-Ct4JKxMi.js" not in html or "index-DvHnPRwo.css" not in html: raise SystemExit("index points to unexpected bundles")
 for key,rel in [("js","index-Ct4JKxMi.js"),("css","index-DvHnPRwo.css")]:
