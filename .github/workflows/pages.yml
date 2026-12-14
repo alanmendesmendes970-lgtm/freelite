@@ -48,6 +48,8 @@ jobs:
         run: python3 .github/scripts/apply_weapon_build_overlay.py
       - name: Aplicar patch de busca de planadores
         run: python3 .github/scripts/apply_glider_finder_patch.py
+      - name: Corrigir controles touch do HUD
+        run: python3 .github/scripts/apply_touch_overlay_patch.py site/dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
