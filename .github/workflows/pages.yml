@@ -40,6 +40,8 @@ jobs:
           test -s site/dist/assets/freelite_glider-DMDNssP6.glb
           grep -q "index-BiOaoIlt.js" site/dist/index.html
           grep -q "index-Ar3Os_X4.css" site/dist/index.html
+      - name: Liberar partida sem alterar bots
+        run: python3 .github/scripts/fix_lobby_access.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

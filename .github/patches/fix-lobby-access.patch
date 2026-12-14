@@ -1,0 +1,4 @@
+--- a/src/ui/ui.ts
++++ b/src/ui/ui.ts
+@@
+-    if (this.save.data.level < 5) { this.toast('BR E CS DESBLOQUEIAM NO NÍVEL 5 · PARTIDA GUIADA DISPONÍVEL'); return }
