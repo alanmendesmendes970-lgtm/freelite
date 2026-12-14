@@ -56,6 +56,10 @@ jobs:
         run: python3 .github/scripts/apply_glider_grip_pose.py site/dist
       - name: Lançador Chupetinha perto da Base Ômega
         run: python3 .github/scripts/apply_chupeta_launcher.py site/dist
+      - name: Ajustar personalização do HUD
+        run: python3 .github/scripts/apply_hud_alan.py site/dist
+      - name: Seleção e postura de gelo
+        run: python3 .github/scripts/apply_gelo_alan.py site/dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
