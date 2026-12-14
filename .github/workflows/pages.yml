@@ -44,6 +44,8 @@ jobs:
         run: python3 .github/scripts/fix_lobby_access.py
       - name: Aplicar itens de loot em 3D
         run: python3 .github/scripts/apply_loot_diff.py
+      - name: Overlay do build com armas visuais
+        run: python3 .github/scripts/apply_weapon_build_overlay.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
