@@ -2,7 +2,7 @@
 """Build the isolated Godot prototype for Web, without touching the main site."""
 import io, os, pathlib, shutil, subprocess, tempfile, urllib.request, zipfile
 root = pathlib.Path(os.environ['GITHUB_WORKSPACE'])
-output = pathlib.Path(os.environ.get('GODOT_WEB_OUTPUT', str(root / 'godot-web-build')))
+output = pathlib.Path(os.environ.get('GODOT_WEB_OUTPUT', str(root / 'godot-web-build'))).resolve()
 work = pathlib.Path(tempfile.mkdtemp(prefix='freelite-godot-web-'))
 base = 'https://godot-releases.nbg1.your-objectstorage.com/4.8-stable/'
 print('Baixando Godot 4.8', flush=True)
