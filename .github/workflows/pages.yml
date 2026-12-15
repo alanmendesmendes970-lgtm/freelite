@@ -68,6 +68,10 @@ jobs:
         run: python3 .github/scripts/apply_lobby_music_alan.py site/dist
       - name: Emote LOL de Alan
         run: python3 .github/scripts/integrate_lol.py site/dist --glb .github/deploy-overlay/freelite_emote_lol_experimental.glb
+      - name: Exportar protótipo Godot em pasta separada
+        env:
+          GODOT_WEB_OUTPUT: site/dist/godot
+        run: python3 .github/scripts/build_godot_web.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
