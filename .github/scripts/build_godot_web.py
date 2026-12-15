@@ -20,6 +20,8 @@ class RangeReader(io.RawIOBase):
         with urllib.request.urlopen(urllib.request.Request(url, method='HEAD'), timeout=30) as r:
             self.size = int(r.headers['Content-Length'])
         self.pos = 0
+        self.cache_start = -1
+        self.cache = b""
     def seekable(self): return True
     def readable(self): return True
     def tell(self): return self.pos
@@ -29,21 +31,31 @@ class RangeReader(io.RawIOBase):
     def read(self, n=-1):
         if n < 0: n = self.size - self.pos
         if n <= 0: return b''
-        request = urllib.request.Request(self.url, headers={'Range': 'bytes=%d-%d' % (self.pos, min(self.size - 1, self.pos + n - 1))})
-        with urllib.request.urlopen(request, timeout=120) as r:
-            if r.status != 206: raise RuntimeError('Servidor não oferece leitura parcial')
-            data = r.read()
+        if not (self.cache_start <= self.pos and self.pos + n <= self.cache_start + len(self.cache)):
+            end = min(self.size - 1, self.pos + max(n, 2 * 1024 * 1024) - 1)
+            request = urllib.request.Request(self.url, headers={'Range': 'bytes=%d-%d' % (self.pos, end)})
+            with urllib.request.urlopen(request, timeout=120) as r:
+                if r.status != 206: raise RuntimeError('Servidor não oferece leitura parcial')
+                self.cache = r.read()
+                self.cache_start = self.pos
+        offset = self.pos - self.cache_start
+        data = self.cache[offset:offset+n]
         self.pos += len(data)
         return data
 print('Baixando somente o modelo de exportação Web', flush=True)
 templates = pathlib.Path.home() / '.local/share/godot/export_templates/4.8.stable'
 templates.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(RangeReader(base + 'Godot_v4.8-stable_export_templates.tpz')) as z:
-    with z.open('templates/web_nothreads_release.zip') as src, open(templates / 'web_nothreads_release.zip','wb') as dst:
-        shutil.copyfileobj(src, dst)
+    for filename in ['web_nothreads_release.zip', 'web_nothreads_debug.zip']:
+        with z.open('templates/' + filename) as src, open(templates / filename,'wb') as dst:
+            shutil.copyfileobj(src, dst)
 (templates / 'version.txt').write_text('4.8.stable')
 project = work / 'project'
 shutil.copytree(root / 'godot', project, ignore=shutil.ignore_patterns('.godot'))
+config = project / 'project.godot'
+settings = config.read_text()
+assert '[rendering]' in settings
+config.write_text(settings.replace('[rendering]', '[rendering]\ntextures/vram_compression/import_etc2_astc=true'))
 model = project / 'character_soldier_anim.glb'
 shutil.copyfile(model, project / 'model.raw')
 model.unlink()
