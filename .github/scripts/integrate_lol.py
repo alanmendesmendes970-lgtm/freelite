@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Patch a Freelite site/dist after the music patch. No publishing/git operations."""
-import argparse,json,os,re,shutil,struct,sys,tempfile
+import argparse,json,os,re,shutil,struct,sys,tempfile,hashlib
 from pathlib import Path
 
 MODEL='./assets/models/character_soldier_anim.glb'
@@ -99,6 +99,16 @@ def main():
  shutil.copyfile(g,dest)
  atomic(js,new.encode());
  if cn!=co:atomic(css,cn.encode())
+ # Content-addressed URLs make browsers fetch the updated code and style.
+ html=(d/'index.html').read_text()
+ for asset in (js,css):
+  data=asset.read_bytes(); fresh=asset.with_name(asset.stem+'-lol-'+hashlib.sha256(data).hexdigest()[:12]+asset.suffix)
+  if fresh!=asset: atomic(fresh,data)
+  if asset.name not in html: raise ValueError('Arquivo não referenciado no HTML: '+asset.name)
+  html=html.replace(asset.name,fresh.name)
+ atomic(d/'index.html',html.encode())
+ credit=Path('.github/deploy-overlay/CREDITOS-EMOTE-LOL.md')
+ if credit.exists(): shutil.copyfile(credit,d/'CREDITOS-EMOTE-LOL.md')
  print(json.dumps({'ok':True,'bundle':str(js),'css':str(css),'asset':str(dest),'keyboard':'L','mobile_button':'LOL','duration_seconds':2,'preserves_original_model_heart_and_bot_logic':True},ensure_ascii=False));return 0
 if __name__=='__main__':
  try:raise SystemExit(main())
