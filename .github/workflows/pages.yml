@@ -64,6 +64,8 @@ jobs:
         run: python3 .github/scripts/apply_classic_scale.py site/dist
       - name: HUD inspirado no clássico
         run: python3 .github/scripts/apply_classic_hud.py site/dist
+      - name: Música de entrada e lobby
+        run: python3 .github/scripts/apply_lobby_music_alan.py site/dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
