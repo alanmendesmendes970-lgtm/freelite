@@ -66,6 +66,8 @@ jobs:
         run: python3 .github/scripts/apply_classic_hud.py site/dist
       - name: Música de entrada e lobby
         run: python3 .github/scripts/apply_lobby_music_alan.py site/dist
+      - name: Emote LOL de Alan
+        run: python3 .github/scripts/integrate_lol.py site/dist --glb .github/deploy-overlay/freelite_emote_lol_experimental.glb
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
