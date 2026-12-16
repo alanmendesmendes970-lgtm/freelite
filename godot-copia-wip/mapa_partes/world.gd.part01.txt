@@ -1,0 +1,110 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const TOUCH_SCRIPT = preload("res://scripts/touch_controls.gd")
+const TARGET_SCRIPT = preload("res://scripts/target.gd")
+
+# Procedural map port based on src/game/island.ts and config.ts.
+const MAP_HALF := 700.0
+const MAP_SIZE := 1400.0
+const GRID := 200
+const SEA_LEVEL := 0.4
+const SPAWN_X := -165.0
+const SPAWN_Z := 70.0
+const PRACTICE_TARGET_Z := 60.0
+const POIS := [
+	{"id":"cidade", "name":"CIDADE ALTA", "x":-165.0, "z":70.0, "radius":125.0, "height":7.0, "kind":"city"},
+	{"id":"fazenda", "name":"FAZENDA SOL", "x":175.0, "z":135.0, "radius":95.0, "height":6.0, "kind":"farm"},
+	{"id":"base", "name":"BASE ÔMEGA", "x":150.0, "z":-185.0, "radius":110.0, "height":9.0, "kind":"military"},
+	{"id":"praia", "name":"VILA PRAIA", "x":-255.0, "z":-170.0, "radius":85.0, "height":2.2, "kind":"beach"},
+	{"id":"vila", "name":"VILA NORTE", "x":10.0, "z":250.0, "radius":80.0, "height":5.0, "kind":"village"},
+	{"id":"montanha", "name":"MONTE CINZA", "x":-30.0, "z":-60.0, "radius":90.0, "height":34.0, "kind":"mountain"},
+]
+var _materials: Dictionary = {}
+
+func _ready() -> void:
+	_build_level()
+	var player := CharacterBody3D.new()
+	player.name = "Player"
+	player.set_script(PLAYER_SCRIPT)
+	# CharacterBody3D's origin is at capsule center (height 1.8), not at its feet.
+	player.position = Vector3(SPAWN_X, _height_at(SPAWN_X, SPAWN_Z) + 0.95, SPAWN_Z)
+	add_child(player)
+	var hud := CanvasLayer.new()
+	hud.name = "TouchControls"
+	hud.set_script(TOUCH_SCRIPT)
+	add_child(hud)
+	player.target_hit.connect(hud.set_hits)
+
+func _build_level() -> void:
+	_build_terrain()
+	_build_water()
+	_build_buildings()
+	# Keep the prototype target line ahead of the flat Cidade Alta road crossing.
+	for x_offset in [-6.0, -3.0, 0.0, 3.0, 6.0]:
+		var x: float = SPAWN_X + float(x_offset)
+		var target := StaticBody3D.new()
+		target.set_script(TARGET_SCRIPT)
+		target.position = Vector3(x, _height_at(x, PRACTICE_TARGET_Z) + 1.25, PRACTICE_TARGET_Z)
+		add_child(target)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -28, 0)
+	sun.light_energy = 1.15
+	add_child(sun)
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.45, 0.66, 0.85)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.75, 0.8, 0.9)
+	environment.ambient_light_energy = 0.65
+	env.environment = environment
+	add_child(env)
+
+func _smoothstep(a: float, b: float, value: float) -> float:
+	var t := clampf((value - a) / (b - a), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+func _lerp(a: float, b: float, t: float) -> float:
+	return a + (b - a) * t
+
+# Signed integer wrap + logical shifts reproduce JS Math.imul/unsigned hash behavior.
+func _u32(value: int) -> int:
+	return value & 0xffffffff
+
+func _hash2(x: int, y: int, seed: int) -> float:
+	var h := _u32(_u32(x * 374761393) ^ _u32(y * 668265263) ^ _u32(seed * 2147483647))
+	h = _u32(h ^ (h >> 13))
+	h = _u32(h * 1274126177)
+	h = _u32(h ^ (h >> 16))
+	return float(h) / 4294967296.0
+
+func _value_noise(x: float, y: float, seed: int) -> float:
+	var xi := floori(x)
+	var yi := floori(y)
+	var xf := x - float(xi)
+	var yf := y - float(yi)
+	var u := xf * xf * (3.0 - 2.0 * xf)
+	var v := yf * yf * (3.0 - 2.0 * yf)
+	var a := _hash2(xi, yi, seed)
+	var b := _hash2(xi + 1, yi, seed)
+	var c := _hash2(xi, yi + 1, seed)
+	var d := _hash2(xi + 1, yi + 1, seed)
+	return _lerp(_lerp(a, b, u), _lerp(c, d, u), v)
+
+func _fbm(x: float, y: float, seed: int, octaves: int = 4) -> float:
+	var amp := 0.5
+	var freq := 1.0
+	var total := 0.0
+	var norm := 0.0
+	for i in range(octaves):
+		total += _value_noise(x * freq, y * freq, seed + i * 97) * amp
+		norm += amp
+		amp *= 0.5
+		freq *= 2.07
+	return total / norm
+
+func _height_at(x: float, z: float) -> float:
+	var distance := sqrt(x * x + z * z) / 500.0
+	var land := 1.0 - _smoothstep(0.62, 1.02, distance)
+	var
