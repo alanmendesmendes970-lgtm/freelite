@@ -11,6 +11,58 @@
     <link rel="preload" href="./fonts/ManusCC0-Regular.ttf" as="font" type="font/ttf" crossorigin />
     <script type="module" crossorigin src="./assets/index-Dy5Ta3wo.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-CgbM4Bvb.css">
+
+    <style id="freelite-loading-art-overlay">
+      #ui section[data-screen="loading"] .winter-loading-art,
+      #ui .screen-loading .winter-loading-art {
+        position: absolute; inset: 0;
+        background: url("./assets/freelite-loading-art.jpg") center 50% / cover no-repeat;
+      }
+      #ui section[data-screen="loading"] .winter-loading-shade,
+      #ui .screen-loading .winter-loading-shade {
+        position: absolute; inset: 0;
+        background: linear-gradient(180deg, #02061042 0%, #02061008 38%, #020610b8 100%);
+      }
+      #ui section[data-screen="loading"] .winter-loading-content,
+      #ui .screen-loading .winter-loading-content {
+        z-index: 2; position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+        transform: translateX(-50%); width: min(700px, 94vw); margin: 0; padding: 0 12px;
+        text-align: center; text-shadow: 0 3px 16px #000;
+      }
+      #ui section[data-screen="loading"] .winter-brand,
+      #ui .screen-loading .winter-brand {
+        margin-top: 4px; font-size: clamp(48px, 10vw, 104px);
+      }
+      #ui section[data-screen="loading"] .winter-tagline,
+      #ui .screen-loading .winter-tagline { margin-top: 10px; }
+      #ui section[data-screen="loading"] .winter-loader,
+      #ui .screen-loading .winter-loader {
+        position: relative; display: block; width: min(360px, 78vw); height: 4px;
+        margin: 18px auto 10px; overflow: hidden; border-radius: 99px; background: #ffffff55;
+      }
+      #ui section[data-screen="loading"] .winter-loader i,
+      #ui .screen-loading .winter-loader i { display: none; }
+      #ui section[data-screen="loading"] .winter-loader i:first-child,
+      #ui .screen-loading .winter-loader i:first-child {
+        display: block; position: absolute; top: 0; left: 0; width: 26%; height: 100%;
+        border-radius: inherit; background: linear-gradient(90deg, #fff, #ffd073); box-shadow: none;
+        animation: freelite-loading-indeterminate 1.5s ease-in-out infinite;
+      }
+      #ui section[data-screen="loading"] .loading-label,
+      #ui .screen-loading .loading-label { color: #fff; letter-spacing: .24em; font-size: 9px; }
+      @keyframes freelite-loading-indeterminate {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(390%); }
+      }
+      @media (max-height: 480px) {
+        #ui section[data-screen="loading"] .winter-loading-content,
+        #ui .screen-loading .winter-loading-content { bottom: max(10px, env(safe-area-inset-bottom)); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #ui section[data-screen="loading"] .winter-loader i:first-child,
+        #ui .screen-loading .winter-loader i:first-child { animation-duration: 3.5s; }
+      }
+    </style>
   </head>
   <body>
     <canvas id="game"></canvas>
