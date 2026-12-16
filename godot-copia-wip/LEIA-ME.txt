@@ -1,0 +1,1 @@
+TRABALHO INCOMPLETO, NAO PUBLICAR COMO JOGO. O teste do spawn falha. O modelo 3D nao esta nesta pasta. Para recuperar world.gd, concatenar os arquivos mapa_partes/world.gd.part em ordem numerica, sem separador. SHA256 do arquivo completo: 160fdc80199c00dd22c1a9fcdbef0cfe65918142629fd5a28486e5ee2db01108
