@@ -1,0 +1,92 @@
+imesh_shape()
+	terrain_body.add_child(terrain_collision)
+	add_child(terrain_body)
+
+func _build_water() -> void:
+	var water := MeshInstance3D.new()
+	water.name = "IslandSea"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(3200.0, 3200.0)
+	water.mesh = plane
+	water.position.y = SEA_LEVEL
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.16, 0.65, 0.78, 0.94)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.24
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water.material_override = mat
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+
+func _add_box(pos: Vector3, box_size: Vector3, color: Color, collide: bool = false) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = box_size
+	mesh_instance.mesh = box
+	mesh_instance.material_override = _material(color)
+	if collide:
+		var body := StaticBody3D.new()
+		body.position = pos
+		var shape := BoxShape3D.new()
+		shape.size = box_size
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		body.add_child(mesh_instance)
+		body.add_child(collision)
+		add_child(body)
+	else:
+		mesh_instance.position = pos
+		add_child(mesh_instance)
+
+func _building(x: float, z: float, w: float, d: float, h: float, wall: String, roof: String, trim: String = "#3a3f4a") -> void:
+	var base := _height_at(x, z)
+	_add_box(Vector3(x, base + h * 0.5, z), Vector3(w, h, d), Color(wall), true)
+	_add_box(Vector3(x, base + h + 0.35, z), Vector3(w + 0.8, 0.7, d + 0.8), Color(roof))
+	_add_box(Vector3(x, base + 0.6, z), Vector3(w + 0.25, 1.2, d + 0.25), Color(trim))
+	var floors := maxi(1, roundi(h / 4.0))
+	var per_floor := maxi(2, roundi(w / 7.0))
+	var glass := Color("#38505f")
+	for f in range(floors):
+		var wy := base + 2.2 + float(f) * (h / floors)
+		for k in range(per_floor):
+			var t := (float(k) + 0.5) / per_floor - 0.5
+			for side in [-1.0, 1.0]:
+				_add_box(Vector3(x + t * w * 0.82, wy, z + side * (d / 2.0 + 0.03)), Vector3(1.3, 1.5, 0.12), glass)
+				_add_box(Vector3(x + side * (w / 2.0 + 0.03), wy, z + t * d * 0.82), Vector3(0.12, 1.5, 1.3), glass)
+	_add_box(Vector3(x, base + 1.5, z + d / 2.0 + 0.05), Vector3(2.2, 3.0, 0.16), Color("#4a3a2c"))
+	_add_box(Vector3(x, base + 3.1, z + d / 2.0 + 0.06), Vector3(2.6, 0.22, 0.2), Color(trim))
+
+func _rand(state: Array) -> float:
+	var a := _u32(int(state[0]) + 0x6d2b79f5)
+	state[0] = a
+	var t := _u32((a ^ (a >> 15)) * (1 | a))
+	t = _u32(t + _u32((t ^ (t >> 7)) * (61 | t)))
+	t = _u32(t ^ (t >> 14))
+	return float(t) / 4294967296.0
+
+func _build_buildings() -> void:
+	var rng := [2024]
+	var city: Dictionary = POIS[0]
+	for i in range(4):
+		for j in range(4):
+			if _rand(rng) < 0.16:
+				continue
+			var x: float = float(city["x"]) - 66.0 + i * 44.0 + (_rand(rng) - 0.5) * 5.0
+			var z: float = float(city["z"]) - 66.0 + j * 44.0 + (_rand(rng) - 0.5) * 5.0
+			var w := 20.0 + _rand(rng) * 12.0
+			var d := 20.0 + _rand(rng) * 12.0
+			var h: float = 7.0 + floor(_rand(rng) * 4.0) * 3.5
+			var walls := ["#d9cbb4", "#c2b7a4", "#b9c7cf", "#d6b9a1", "#c9c9c9"]
+			_building(x, z, w, d, h, walls[floori(_rand(rng) * 5.0)], "#6c5a4d", "#8a7a68")
+			_add_box(Vector3(x + (_rand(rng) - 0.5) * w * 0.4, _height_at(x, z) + h + 1.1, z + (_rand(rng) - 0.5) * d * 0.4), Vector3(2.2, 2.2, 2.2), Color("#8f9aa6"))
+	for i in range(5):
+		_add_box(Vector3(city.x, city.height + 0.06, city.z - 88 + i * 44), Vector3(210, 0.12, 12), Color("#4d525b"))
+		_add_box(Vector3(city.x - 88 + i * 44, city.height + 0.06, city.z), Vector3(12, 0.12, 210), Color("#4d525b"))
+
+	var farm: Dictionary = POIS[1]
+	_building(farm.x - 14, farm.z - 10, 34, 22, 9, "#b64b3d", "#7d3a30", "#e8d9c0")
+	_building(farm.x + 26, farm.z + 6, 14, 12, 6, "#d8c49a", "#8b6f4e")
+	for i in range(10):
+		_add_box(Vector3(farm.x - 45 + i * 10, farm.height + 0.9, farm.z + 34), Vector3(0.25, 1.8, 3.2), Color("#c9a66b"))
+	for i in range(6):
+		_add_box(Vector3(farm.x - 52, farm.height + 0.9, farm.z - 30 + i * 10), Vector3(3.2, 1.8, 0.25),
