@@ -1,10 +1,4 @@
-#!/usr/bin/env python3
-"""Isolated fix for Freelite's real loading progress and ready-to-entry handoff.
 
-Consumes the generated site/dist produced by the existing Pages workflow. It does
-not publish or alter workflow/source files. It fails closed if the expected live
-loading hooks or entry transition have drifted.
-"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -14,10 +8,6 @@ import sys
 
 LOADER_ID = "freelite-custom-loading-start"
 
-# The model sizes are read from the workflow's existing script, which already
-# validates the GLB sizes. All progress before app-ready is measured bytes from
-# both downloads; the last 5 points are reserved until initialization reaches
-# the real entry screen.
 LOADER_JS = r'''<script id="freelite-custom-loading-start">
 (function(){
   'use strict';
@@ -53,6 +43,20 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
     track.setAttribute('aria-label',state.text);
   }
 
+  function setCoverVisible(visible){
+    var art=document.querySelector('.freelite-loading-art');
+    if(!art)return;
+    if(visible){
+      var screen=document.querySelector('[data-screen="loading"]');
+      if(screen&&art.parentNode!==screen)screen.appendChild(art);
+      art.hidden=false;
+      art.style.removeProperty('display');
+    }else{
+      art.hidden=true;
+      art.style.setProperty('display','none','important');
+    }
+  }
+
   function showRetry(){
     var frame=document.querySelector('.freelite-loading-frame');
     if(!frame||retryButton)return;
@@ -86,8 +90,7 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
   }
 
   window.__freeliteLoadStage=function(){
-    // Stage labels must never reset real byte progress. Once startup is done,
-    // later match setup has no byte-level progress API, so keep it honest.
+    setCoverVisible(true);
     if(bootReady){state={text:'PREPARANDO A PARTIDA',pct:null};}
     else if(state.pct===null&&state.text!=='AINDA CARREGANDO'&&state.text!=='ERRO AO CARREGAR'){state.text='CARREGANDO O FREELITE';}
     draw();
@@ -102,8 +105,6 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
     var sum=loaded.personagem+loaded.emote;
     if(sum>0){
       var totalBytes=sizes.personagem+sizes.emote;
-      // Actual aggregate transfer progress (0..95); never claims ready merely
-      // because the final model byte arrived. App setup completes the last 5.
       state.pct=Math.max(1,Math.min(95,Math.floor(95*sum/totalBytes)));
       state.text='CARREGANDO O FREELITE';
       draw();
@@ -117,10 +118,7 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
     retryButton=null;
     state={text:'PRONTO',pct:100};
     draw();
-    // 100% means initialization reached its existing ready hook, not that the
-    // entry transition succeeded. Keep a separate deadline until entry is shown.
     entryWatchdog=window.setTimeout(function(){if(!entered)fail();},10000);
-    // Let the real 100% state paint before the existing intro/entry screen.
     return new Promise(function(resolve){window.setTimeout(resolve,160);});
   };
 
@@ -131,12 +129,11 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
     });
     if(!visible){fail();return false;}
     entered=true;
+    setCoverVisible(false);
     window.clearTimeout(watchdog);
     window.clearTimeout(entryWatchdog);
     if(retryButton&&retryButton.parentNode)retryButton.parentNode.removeChild(retryButton);
     retryButton=null;
-    // Keep the reusable loading artwork for later match transitions. The
-    // existing screen controller hides its parent when entry becomes active.
     return true;
   };
 
@@ -158,8 +155,6 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
 })();
 </script>'''
 
-# Exact live hooks are deliberately required: the previous workflow patch must
-# already have wired both real GLTF download progress callbacks.
 CHARACTER_HOOK = 'new Xf().loadAsync(e,p=>globalThis.__freeliteLoadBytes?.("personagem",p))'
 EMOTE_HOOK = 'new Xf().loadAsync("./assets/models/freelite_emote_lol_experimental.glb",p=>globalThis.__freeliteLoadBytes?.("emote",p))'
 READY_OLD = 'C.setLoading(`PRONTO`),C.show(`entry`)'
@@ -247,15 +242,14 @@ def self_test() -> None:
             pass
         else:
             raise AssertionError('Patch deveria abortar em assinatura incompatível')
-    # Aggregate map: 95% only after the combined known byte total; the final
-    # 100% is emitted solely by the boot-ready hook.
     assert '95*sum/totalBytes' in patched_html and "state={text:'PRONTO',pct:100}" in patched_html
     assert 'entryWatchdog=window.setTimeout' in patched_html
     assert "screen.classList.contains('is-active')" in patched_html
     assert "if(!visible){fail();return false;}" in patched_html
+    assert "art.style.setProperty('display','none','important')" in patched_html
+    assert 'setCoverVisible(false);' in patched_html
+    assert 'setCoverVisible(true);' in patched_html
     assert 'globalThis.__freeliteLoadEntered?.()' in patched_js
-    # Reproducible handoff outcomes: boot-ready without an active entry screen
-    # must fail closed; only a verified visible entry screen counts as success.
     def handoff(entry_visible: bool) -> tuple[str, bool]:
         return ('PRONTO', True) if entry_visible else ('ERRO AO CARREGAR', False)
     assert handoff(False) == ('ERRO AO CARREGAR', False)
