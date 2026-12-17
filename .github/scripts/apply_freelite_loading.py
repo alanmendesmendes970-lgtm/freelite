@@ -6,7 +6,7 @@ import base64, sys
 STYLE = '''<style id="freelite-custom-loading-css">
 .freelite-loading-art{position:absolute;inset:0;z-index:1000;display:grid;place-items:center;background:#05030c;pointer-events:none}
 .freelite-loading-frame{position:relative;width:min(100vw,177.7778vh);aspect-ratio:16 / 9;background:url('./freelite-loading.jpg') center / 100% 100% no-repeat}
-.freelite-loading-track{position:absolute;left:16.3%;width:67.7%;top:93.3%;height:1%;min-height:3px;overflow:hidden;background:#1b1824;box-shadow:0 0 5px #100c1e;border-radius:2px}
+.freelite-loading-track{position:absolute;left:16.3%;width:67.7%;top:93.3%;height:1.6%;min-height:3px;overflow:hidden;background:#1b1824;box-shadow:0 0 5px #100c1e;border-radius:2px}
 .freelite-loading-stripe{display:block;width:35%;height:100%;background:linear-gradient(90deg,transparent,#ffc64c,#fff0a0,#ffc64c,transparent);box-shadow:0 0 8px #ffc64c;animation:freelite-loading-slide 1.8s ease-in-out infinite}
 @keyframes freelite-loading-slide{from{transform:translateX(-105%)}to{transform:translateX(290%)}}
 @media(prefers-reduced-motion:reduce){.freelite-loading-stripe{animation-duration:3s}}
