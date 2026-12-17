@@ -72,6 +72,8 @@ jobs:
         run: python3 .github/scripts/apply_local_bot_panel.py site/dist
       - name: Abertura com logo do Freelite
         run: python3 .github/scripts/apply_freelite_intro.py site/dist
+      - name: Tela de carregamento com barra animada
+        run: python3 .github/scripts/apply_freelite_loading.py site/dist
       - name: Exportar protótipo Godot em pasta separada
         env:
           GODOT_WEB_OUTPUT: site/dist/godot
