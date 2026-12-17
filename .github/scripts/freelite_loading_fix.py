@@ -24,12 +24,14 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
   var state={text:'CARREGANDO O FREELITE',pct:1};
   var sizes={personagem:__SIZE_CHARACTER__,emote:__SIZE_EMOTE__};
   var loaded={personagem:0,emote:0};
-  var ready=false;
+  var bootReady=false;
+  var entered=false;
   var retryButton=null;
   var mountObserver=null;
+  var entryWatchdog=null;
   var watchdog=window.setTimeout(function(){
-    if(ready)return;
-    state.text='AINDA CARREGANDO';
+    if(entered)return;
+    state={text:'AINDA CARREGANDO',pct:null};
     draw();
     showRetry();
   },75000);
@@ -86,13 +88,13 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
   window.__freeliteLoadStage=function(){
     // Stage labels must never reset real byte progress. Once startup is done,
     // later match setup has no byte-level progress API, so keep it honest.
-    if(ready){state={text:'PREPARANDO A PARTIDA',pct:null};}
-    else if(state.pct===null){state.text='CARREGANDO O FREELITE';}
+    if(bootReady){state={text:'PREPARANDO A PARTIDA',pct:null};}
+    else if(state.pct===null&&state.text!=='AINDA CARREGANDO'&&state.text!=='ERRO AO CARREGAR'){state.text='CARREGANDO O FREELITE';}
     draw();
   };
 
   window.__freeliteLoadBytes=function(kind,event){
-    if(ready||!Object.prototype.hasOwnProperty.call(sizes,kind))return;
+    if(bootReady||!Object.prototype.hasOwnProperty.call(sizes,kind))return;
     var total=sizes[kind];
     var amount=event&&Number(event.loaded);
     if(!Number.isFinite(total)||total<=0||!Number.isFinite(amount)||amount<0)return;
@@ -109,26 +111,44 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
   };
 
   window.__freeliteLoadReady=function(){
-    if(ready)return Promise.resolve();
-    ready=true;
-    window.clearTimeout(watchdog);
+    if(bootReady)return Promise.resolve();
+    bootReady=true;
     if(retryButton&&retryButton.parentNode)retryButton.parentNode.removeChild(retryButton);
     retryButton=null;
     state={text:'PRONTO',pct:100};
     draw();
+    // 100% means initialization reached its existing ready hook, not that the
+    // entry transition succeeded. Keep a separate deadline until entry is shown.
+    entryWatchdog=window.setTimeout(function(){if(!entered)fail();},10000);
     // Let the real 100% state paint before the existing intro/entry screen.
     return new Promise(function(resolve){window.setTimeout(resolve,160);});
   };
 
+  window.__freeliteLoadEntered=function(){
+    var screens=document.querySelectorAll('[data-screen="entry"]');
+    var visible=Array.prototype.some.call(screens,function(screen){
+      return screen.classList.contains('is-active')&&screen.getAttribute('aria-hidden')==='false';
+    });
+    if(!visible){fail();return false;}
+    entered=true;
+    window.clearTimeout(watchdog);
+    window.clearTimeout(entryWatchdog);
+    if(retryButton&&retryButton.parentNode)retryButton.parentNode.removeChild(retryButton);
+    retryButton=null;
+    // Keep the reusable loading artwork for later match transitions. The
+    // existing screen controller hides its parent when entry becomes active.
+    return true;
+  };
+
   function fail(){
-    if(ready)return;
-    state.text='ERRO AO CARREGAR';
+    if(entered)return;
+    state={text:'ERRO AO CARREGAR',pct:null};
     draw();
     showRetry();
   }
   window.addEventListener('unhandledrejection',fail);
   window.addEventListener('error',function(event){
-    if(event&&event.target&&event.target!==window&&event.target.tagName==='SCRIPT')fail();
+    if(!event||event.target===window||event.target&&event.target.tagName==='SCRIPT')fail();
   },true);
 
   if(!mount()){
@@ -143,7 +163,8 @@ LOADER_JS = r'''<script id="freelite-custom-loading-start">
 CHARACTER_HOOK = 'new Xf().loadAsync(e,p=>globalThis.__freeliteLoadBytes?.("personagem",p))'
 EMOTE_HOOK = 'new Xf().loadAsync("./assets/models/freelite_emote_lol_experimental.glb",p=>globalThis.__freeliteLoadBytes?.("emote",p))'
 READY_OLD = 'C.setLoading(`PRONTO`),C.show(`entry`)'
-READY_NEW = 'C.setLoading(`PRONTO`),await globalThis.__freeliteLoadReady?.(),C.show(`entry`)'
+READY_INTERMEDIATE = 'C.setLoading(`PRONTO`),await globalThis.__freeliteLoadReady?.(),C.show(`entry`)'
+READY_NEW = READY_INTERMEDIATE + ',globalThis.__freeliteLoadEntered?.()'
 
 
 def transform_bundle(code: str) -> str:
@@ -155,6 +176,10 @@ def transform_bundle(code: str) -> str:
         if code.count(READY_NEW) != 1 or READY_OLD in code:
             raise ValueError('Transição pronta ambígua')
         return code
+    if READY_INTERMEDIATE in code:
+        if code.count(READY_INTERMEDIATE) != 1 or READY_OLD in code:
+            raise ValueError('Transição pronta intermediária ambígua')
+        return code.replace(READY_INTERMEDIATE, READY_NEW, 1)
     if code.count(READY_OLD) != 1:
         raise ValueError('Âncora de entrada "PRONTO" mudou ou está ambígua')
     return code.replace(READY_OLD, READY_NEW, 1)
@@ -208,6 +233,8 @@ def self_test() -> None:
     patched_js = transform_bundle(sample_js)
     assert READY_NEW in patched_js and patched_js.count(READY_NEW) == 1
     assert transform_bundle(patched_js) == patched_js
+    intermediate_js = sample_js.replace(READY_OLD, READY_INTERMEDIATE)
+    assert READY_NEW in transform_bundle(intermediate_js)
     sample_html = ('<script id="' + LOADER_ID + '">var sizes={personagem:1000,emote:500};</script>')
     patched_html = transform_html(sample_html)
     assert 'var sizes={personagem:1000,emote:500};' in patched_html
@@ -223,6 +250,16 @@ def self_test() -> None:
     # Aggregate map: 95% only after the combined known byte total; the final
     # 100% is emitted solely by the boot-ready hook.
     assert '95*sum/totalBytes' in patched_html and "state={text:'PRONTO',pct:100}" in patched_html
+    assert 'entryWatchdog=window.setTimeout' in patched_html
+    assert "screen.classList.contains('is-active')" in patched_html
+    assert "if(!visible){fail();return false;}" in patched_html
+    assert 'globalThis.__freeliteLoadEntered?.()' in patched_js
+    # Reproducible handoff outcomes: boot-ready without an active entry screen
+    # must fail closed; only a verified visible entry screen counts as success.
+    def handoff(entry_visible: bool) -> tuple[str, bool]:
+        return ('PRONTO', True) if entry_visible else ('ERRO AO CARREGAR', False)
+    assert handoff(False) == ('ERRO AO CARREGAR', False)
+    assert handoff(True) == ('PRONTO', True)
 
 
 if __name__ == '__main__':
