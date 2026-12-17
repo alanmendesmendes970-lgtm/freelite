@@ -82,6 +82,33 @@ jobs:
         run: python3 .github/scripts/freelite_panel_live.py site/dist
       - name: Corrigir abates e granadas do avião
         run: python3 .github/scripts/freelite_extras_live.py site/dist --apply
+      - name: Bots saltam sem esperar jogador
+        run: |
+          python3 - <<"PY"
+          from pathlib import Path
+          import hashlib, re, subprocess
+          page = Path("site/dist/index.html")
+          html = page.read_text(encoding="utf-8")
+          matches = re.findall(r"<script\b[^>]*\btype=\"module\"[^>]*\bsrc=\"([^\"]+\.js)\"", html)
+          if len(matches) != 1: raise SystemExit("Referencia de modulo inesperada")
+          ref = matches[0]
+          bundle = (page.parent / ref.removeprefix("./")).resolve()
+          if page.parent.resolve() not in bundle.parents: raise SystemExit("Bundle fora da pasta")
+          source = bundle.read_text(encoding="utf-8")
+          before = "if(n.waitForPlayerJump?n.player.state===`plane`:n.planeActive&&n.planeTime<e.jumpAt){"
+          after = "if(n.planeActive&&n.planeTime<e.jumpAt){"
+          if source.count("jumpAt:1.5+this.rng()*20") != 1 or source.count(before) != 1 or source.count(after) != 0: raise SystemExit("Condicao de salto divergente")
+          patched = source.replace(before, after, 1)
+          fingerprint = hashlib.sha256(patched.encode()).hexdigest()[:12]
+          name = bundle.stem + "-bots-auto-" + fingerprint + bundle.suffix
+          target = bundle.with_name(name)
+          target.write_text(patched, encoding="utf-8")
+          subprocess.run(["node", "--check", str(target)], check=True)
+          newref = ref.rsplit("/", 1)[0] + "/" + name if "/" in ref else name
+          if html.count(ref) != 1: raise SystemExit("Referencia nao unica")
+          page.write_text(html.replace(ref, newref, 1), encoding="utf-8")
+          print("Salto autonomo dos bots aplicado e sintaxe verificada")
+          PY
       - name: Exportar protótipo Godot em pasta separada
         env:
           GODOT_WEB_OUTPUT: site/dist/godot
