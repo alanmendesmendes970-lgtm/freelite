@@ -264,3 +264,5 @@ if __name__ == '__main__':
         target = Path(sys.argv[1] if len(sys.argv) > 1 else 'site/dist')
         html_path, js_path = apply(target)
         print(f'Patch isolado preparado: {html_path.name} e {js_path.name} (não publicado)')
+
+# retry deployment
