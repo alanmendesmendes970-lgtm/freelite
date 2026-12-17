@@ -78,6 +78,10 @@ jobs:
         run: python3 .github/scripts/apply_emote_wheel.py site/dist
       - name: Corrigir progresso e entrada do carregamento
         run: python3 .github/scripts/freelite_loading_fix.py site/dist
+      - name: Ativar gesto do painel contra bots
+        run: python3 .github/scripts/freelite_panel_live.py site/dist
+      - name: Corrigir abates e granadas do avião
+        run: python3 .github/scripts/freelite_extras_live.py site/dist --apply
       - name: Exportar protótipo Godot em pasta separada
         env:
           GODOT_WEB_OUTPUT: site/dist/godot
