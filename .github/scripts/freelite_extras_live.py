@@ -34,6 +34,11 @@ REQUIRED = (
 # Each old anchor must occur once; changes are local to the existing runtime.
 EDITS = (
     (
+        'this.bots.update(e,this.botContext()),this.player.alive&&!this.playerDowned&&!this.zone.contains',
+        'this.bots.update(e,this.botContext()),this.mods.killJumpers&&this.killJumpingBots(),this.player.alive&&!this.playerDowned&&!this.zone.contains',
+        'keep killing jumping bots after the player leaves the plane',
+    ),
+    (
         'if(e){let t=this.bots.damage(e.id,1e5,!0,this.botContext());t&&(this.player.kills+=1,this.player.damageDealt+=100,this.onBotKilled(t,`você`)),this.planeAimTimer=.35}',
         'if(e){this.killPlanePassenger(e),this.planeAimTimer=.35}',
         'passenger kill uses the true remaining health + shield and normal kill callback',
