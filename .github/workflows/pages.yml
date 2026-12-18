@@ -111,6 +111,12 @@ jobs:
           PY
       - name: Remover painel local e atalhos de emotes duplicados
         run: python3 .github/scripts/freelite_remove_painel_alan.py site/dist
+      - name: Atualizar mira e corrida
+        run: python3 .github/scripts/freelite_controles_alan.py site/dist
+      - name: Neve e bonecos
+        run: python3 .github/scripts/freelite_neve_alan.py site/dist
+      - name: Moto e Monster Truck
+        run: python3 .github/scripts/freelite_veiculos_alan.py site/dist --apply
       - name: Exportar protótipo Godot em pasta separada
         env:
           GODOT_WEB_OUTPUT: site/dist/godot
