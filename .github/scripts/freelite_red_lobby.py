@@ -8,6 +8,7 @@ LIVE='https://alanmendesmendes970-lgtm.github.io/freelite/'
 MARK='FREELITE_RED_ARENA_PATCH_2026'
 METHOD=r'''buildFreeliteRedArena(){/*FREELITE_RED_ARENA_PATCH_2026*/
 const root=new Nn();root.name="freelite-red-arena-procedural";this.scenery.add(root);
+const fill=new Hs("#ffe6e1","#5b1820",1.35);root.add(fill);const key=new sc("#fff0e7",1.7);key.position.set(-3,6,5);root.add(key);const rim=new sc("#ff493e",1.15);rim.position.set(3,4,-4);root.add(rim);
 const dark=new ts({color:"#101114",roughness:.32,metalness:.88}),metal=new ts({color:"#202126",roughness:.42,metalness:.82}),red=new Xr({color:"#ff332e"});
 const base=new Z(new fa(2.52,2.52,.16,32),dark);base.position.set(0,.065,0);root.add(base);
 for(const [rad,thick,color,y] of [[4.45,.038,"#ff332e",.025],[3.92,.016,"#a81820",.031]]){const m=new Xr({color,transparent:!0,opacity:.82});const q=new Z(new Wo(rad,thick,8,80),m);q.rotation.x=Math.PI/2;q.position.y=y;root.add(q)}
