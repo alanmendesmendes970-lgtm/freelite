@@ -109,6 +109,8 @@ jobs:
           page.write_text(html.replace(ref, newref, 1), encoding="utf-8")
           print("Salto autonomo dos bots aplicado e sintaxe verificada")
           PY
+      - name: Remover painel local e atalhos de emotes duplicados
+        run: python3 .github/scripts/freelite_remove_painel_alan.py site/dist
       - name: Exportar protótipo Godot em pasta separada
         env:
           GODOT_WEB_OUTPUT: site/dist/godot
